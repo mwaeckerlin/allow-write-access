@@ -2,14 +2,15 @@
 
 Docker Image that Allows Write Access to the Docker Container User on a Persistent Volume, i.e. to be used in Docker Compose, Docker Swarm, Kubernets.
 
-## Why This Is Needed
+## Purpose
 
 When you attach volumes to a Docker service, the files and directories are typically owned by `root` (user ID 0). This creates permission issues when your containerized application tries to write to these mounted volumes, as most containers run as a non-root user for security reasons.
 
 This image solves this problem by:
-1. Running a command that changes ownership of `/app` to the container's non-root user (`somebody` by default)
-2. Keeping the container running indefinitely with `sleep infinity`
-3. Providing a minimal, secure solution with only essential utilities
+
+1. Changing the owner of `/app` and everything below it to the container's non-root user (`somebody:somebody`, `RUN_USER` and `RUN_GROUP` of [mwaeckerlin/scratch](https://github.com/mwaeckerlin/scratch))
+2. Keeping the container running until it is stopped, so an orchestrator does not restart it
+3. Providing a minimal, secure solution: one static program, no shell
 
 ## Usage
 
@@ -33,7 +34,7 @@ volumes:
   app-data:
 ```
 
-The `allow-write-access` service will change the ownership of the `/app` directory in the shared volume, allowing `your-app` to write to it.
+The `allow-write-access` service will change the ownership of the `/app` directory in the shared volume, allowing `your-app` to write to it. The container log shows the owners before and after the change and ends with `done`.
 
 ### Multiple Volumes
 
@@ -60,35 +61,30 @@ volumes:
   vol2:
 ```
 
-This image is designed to be used in docker-compose, Docker Swarm, or Kubernetes where the container should not terminate (hence `sleep infinity`).
+This image is designed to be used in docker-compose, Docker Swarm, or Kubernetes where the container should not terminate. `docker stop` ends it at once.
 
 ## Benefits
 
-- **Minimal Size**: Only contains essential binaries (busybox and dynamic linker)
-- **Security**: Reduced attack surface with minimal executables
+- **Minimal Size**: Only one static program
+- **Security**: Headless, no shell and no busybox an attacker could use
 - **Flexibility**: Can be used as an init container or standalone utility container
-- **Simplicity**: Single command to fix volume permissions
+- **Simplicity**: No configuration needed
+- **Architectures**: Published for `linux/amd64` and `linux/arm64`
 
-## Building
-
-Build and push the image:
+## Building and Testing
 
 ```bash
-npm run build
+$ npm run build
+$ npm test
 ```
 
-## Based On
+`npm test` checks the feature register ([FEATURES.md](FEATURES.md), [TESTS.md](TESTS.md)), the headless image contract, and an end-to-end run in which an unprivileged container can write into a root owned volume only after this image ran on it. The image is built and published by the reusable workflow of [mwaeckerlin/scratch](https://github.com/mwaeckerlin/scratch#publishing-on-docker-hub).
 
-This image is based on:
-- [mwaeckerlin/very-base](https://github.com/mwaeckerlin/very-base) - Minimal Alpine image with user definitions
-- [mwaeckerlin/scratch](https://github.com/mwaeckerlin/scratch) - Base image with environment variables like `ALLOW_USER`
+## Mechanism
 
-## How It Works
+The image uses a multi-stage build:
 
-The image uses a multi-stage build to extract only the necessary binaries:
+1. **Build Stage**: compiles `allow.cpp` statically on [mwaeckerlin/very-base](https://github.com/mwaeckerlin/very-base)
+2. **Final Stage**: [mwaeckerlin/scratch](https://github.com/mwaeckerlin/scratch) with only that program as entrypoint; it runs as `root`, because only root may change the owner of files that belong to someone else
 
-1. **Build Stage**: Extracts `/bin/chown`, `/bin/sh`, `/bin/sleep`, `/bin/busybox` and the dynamic linker from `mwaeckerlin/very-base`
-2. **Final Stage**: Creates an ultra-minimal image based on `mwaeckerlin/scratch` containing only these executables
-
-The binaries `/bin/chown`, `/bin/sh`, and `/bin/sleep` are symbolic links to `/bin/busybox`, which is a multi-call binary that provides implementations of many Unix utilities in a single executable.
-
+The program looks up `RUN_USER` and `RUN_GROUP` in the image's `/etc/passwd` and `/etc/group`, changes the owner of every file and directory below `/app` without following symbolic links, lists the result, and waits for the stop signal.

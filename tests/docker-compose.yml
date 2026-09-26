@@ -1,0 +1,29 @@
+# E2E stack for mwaeckerlin/allow-write-access: a fresh volume belongs to
+# root, the unprivileged writer can only write into it after the image under
+# test has run on it.
+name: allow-write-access-e2e
+
+services:
+  allow:
+    image: mwaeckerlin/allow-write-access
+    build:
+      context: ..
+    volumes:
+      - granted:/app/granted
+      - nested:/app/nested
+
+  # the same volume layout without the image under test
+  writer:
+    image: mwaeckerlin/very-base
+    user: somebody
+    profiles:
+      - writer
+    volumes:
+      - granted:/app/granted
+      - nested:/app/nested
+      - untouched:/app/untouched
+
+volumes:
+  granted:
+  nested:
+  untouched:
