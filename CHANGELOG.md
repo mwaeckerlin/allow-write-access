@@ -1,5 +1,8 @@
 # Changelog
 
+- 2026-11-30 **1.0.2**
+    - The architecture of the image is described in `ARCHITECTURE.md`, with diagrams of its context, its building blocks and its publication
+
 - 2026-09-26 **1.0.1**
     - The image is now headless: one small static program changes the owners and then waits, so the image contains no shell and no busybox any more
     - `docker stop` ends the container at once; before, the waiting `sleep` ignored the stop signal and every stop took the full timeout

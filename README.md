@@ -74,8 +74,8 @@ This image is designed to be used in docker-compose, Docker Swarm, or Kubernetes
 ## Building and Testing
 
 ```bash
-$ npm run build
-$ npm test
+npm run build
+npm test
 ```
 
 `npm test` checks the feature register ([FEATURES.md](FEATURES.md), [TESTS.md](TESTS.md)), the headless image contract, and an end-to-end run in which an unprivileged container can write into a root owned volume only after this image ran on it. The image is built and published by the reusable workflow of [mwaeckerlin/scratch](https://github.com/mwaeckerlin/scratch#publishing-on-docker-hub).
@@ -88,3 +88,5 @@ The image uses a multi-stage build:
 2. **Final Stage**: [mwaeckerlin/scratch](https://github.com/mwaeckerlin/scratch) with only that program as entrypoint; it runs as `root`, because only root may change the owner of files that belong to someone else
 
 The program looks up `RUN_USER` and `RUN_GROUP` in the image's `/etc/passwd` and `/etc/group`, changes the owner of every file and directory below `/app` without following symbolic links, lists the result, and waits for the stop signal.
+
+The building blocks, the runs and the deployment are described in [ARCHITECTURE.md](ARCHITECTURE.md).
