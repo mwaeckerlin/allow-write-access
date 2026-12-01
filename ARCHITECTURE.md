@@ -189,7 +189,7 @@ The container runs as `root` and contains one static program, with no shell or a
 
 ### 9.1 Waiting instead of ending
 
-The process waits after setup so a restart policy does not repeatedly apply the ownership change. `sigwait` lets it respond immediately to `docker stop`.
+For an orchestrator configured to restart exited containers, waiting keeps the completed setup running. `sigwait` lets the process respond immediately to `docker stop`.
 
 ## 10. Quality Requirements
 
