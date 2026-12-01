@@ -1,3 +1,10 @@
+- 2026-12-01 **1.0.7**
+    - Test cleanup also verifies ownership of idle volumes and networks. Resources without matching ownership are retained and make the test run fail.
+    - A failed startup stops the E2E runner before later assertions. The stop-time assertion now also requires Compose stop to succeed, so a quickly failing stop cannot pass.
+    - Publication diagrams show the run-specific architecture tags and explain that these staging tags remain in the registry. Runtime tags keep their existing names.
+    - Test runners use private image tags and ownership-checked stacks, preserve foreign resources and report cleanup failures. The unprivileged writer fixture verifies denied access before the grant and successful writes afterwards.
+    - Interpreter absence is accepted only on Docker exit `127`; failed probes no longer pass the headless contract.
+
 - 2026-12-01 **1.0.6**
     - A push never cancels a run that a person started by hand
 

@@ -1,20 +1,31 @@
 # E2E stack for mwaeckerlin/allow-write-access: a fresh volume belongs to
 # root, the unprivileged writer can only write into it after the image under
-# test has run on it.
-name: allow-write-access-e2e
+# test has run on it. tests/run-e2e.sh names the compose project and the owner
+# label of the stack.
+
+# the machine queue attributes the containers to the run that started them, and
+# tests/run-e2e.sh removes only a stack whose containers carry its owner
+x-labels: &labels
+  claude.machine-run: ${PACTA_LOCK_HOLDER_MACHINE:-}
+  allow-write-access.e2e-owner: ${E2E_OWNER:?run the stack through tests/run-e2e.sh}
 
 services:
   allow:
-    image: mwaeckerlin/allow-write-access
-    build:
-      context: ..
+    labels: *labels
+    # the build of this checkout, made by tests/run-e2e.sh
+    image: ${E2E_IMAGE:?run the stack through tests/run-e2e.sh}
+    pull_policy: never
     volumes:
       - granted:/app/granted
       - nested:/app/nested
 
   # the same volume layout without the image under test
   writer:
-    image: mwaeckerlin/very-base
+    labels: *labels
+    # the fixture image of tests/writer, built by tests/run-e2e.sh
+    image: ${E2E_FIXTURE_IMAGE:?run the stack through tests/run-e2e.sh}
+    build:
+      context: writer
     user: somebody
     profiles:
       - writer
@@ -23,7 +34,16 @@ services:
       - nested:/app/nested
       - untouched:/app/untouched
 
+# every volume and the default network carry the labels too, so tests/stack.sh
+# removes the stack only when everything compose removes with it is this checkout's
+networks:
+  default:
+    labels: *labels
+
 volumes:
   granted:
+    labels: *labels
   nested:
+    labels: *labels
   untouched:
+    labels: *labels
