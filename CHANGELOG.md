@@ -1,4 +1,5 @@
-# Changelog
+- 2026-12-01 **1.0.3**
+    - Documentation explains shared volume ownership and the process that remains running after setup, including the distinction from an init container that must exit
 
 - 2026-11-30 **1.0.2**
     - The architecture of the image is described in `ARCHITECTURE.md`, with diagrams of its context, its building blocks and its publication

@@ -5,11 +5,11 @@
 | Subject | Image `mwaeckerlin/allow-write-access` and its build |
 | Reader | Administrator, developer |
 | Basis | Source, [FEATURES.md](FEATURES.md) and [TESTS.md](TESTS.md) of this repository |
-| Date | 2026-10-30 |
+| Date | 2026-12-01 |
 
 ## 1. Introduction and Goals
 
-The image hands the volumes of a stack to the unprivileged user of the other containers, so they can write into them.
+The image changes ownership of `/app` and its mounted volumes to the unprivileged runtime user, so other containers in the stack can write to that shared data.
 
 ### 1.1 Requirements overview
 
@@ -20,7 +20,7 @@ At start the owner of `/app` and of everything below it becomes `somebody:somebo
 | Priority | Goal | Meaning here |
 | --- | --- | --- |
 | 1 | Correctness | Every file below `/app` belongs to the run user afterwards, symbolic links are not followed |
-| 2 | Small surface | One static program in the image |
+| 2 | Minimal runtime | One static program in the image |
 | 3 | Orchestrator fit | The container stays up and ends at once on `docker stop` |
 
 ### 1.3 Stakeholders
@@ -32,8 +32,6 @@ At start the owner of `/app` and of everything below it becomes `somebody:somebo
 | Developer | Changes the image and runs `npm test` |
 
 ## 2. Architecture Constraints
-
-The constraints come from the image family and from the file system.
 
 ### 2.1 Technical constraints
 
@@ -92,8 +90,6 @@ image --> allow : docker pull
 
 ## 5. Building Block View
 
-The building blocks are the stage of the Dockerfile and what it leaves in the delivered image.
-
 ### 5.1 Whitebox of the image
 
 ![Building blocks](architecture-building-blocks.svg)
@@ -124,8 +120,6 @@ allow --> app : lchown below /app
 | `allow` | Changes the owners, logs them, waits for the stop signal | `allow.cpp` |
 
 ## 6. Runtime View
-
-The run below is the one the e2e tests walk.
 
 ### 6.1 Start and stop
 
@@ -183,11 +177,9 @@ arm64 --> img : latest-arm64
 
 ## 8. Cross-cutting Concepts
 
-The concepts below apply to every building block.
-
 ### 8.1 Security
 
-The container runs as `root` with nothing but one static program, so a code execution in it finds no shell and no tool. Symbolic links are not followed, so a link in a volume cannot hand a file outside it to the run user.
+The container runs as `root` and contains one static program, with no shell or additional tools. The program uses `lchown` and does not follow symbolic links while traversing `/app`; a link's target therefore keeps its ownership.
 
 ### 8.2 Tests
 
@@ -195,15 +187,11 @@ The container runs as `root` with nothing but one static program, so a code exec
 
 ## 9. Architecture Decisions
 
-The decisions below shape the program.
-
 ### 9.1 Waiting instead of ending
 
-An orchestrator restarts a container that ends, so the container waits; `sigwait` lets it end at once on `docker stop`.
+The process waits after setup so a restart policy does not repeatedly apply the ownership change. `sigwait` lets it respond immediately to `docker stop`.
 
 ## 10. Quality Requirements
-
-The scenarios below are measured by the tests named.
 
 ### 10.1 Quality scenarios
 
@@ -227,8 +215,6 @@ The repository carries no `LICENSE`.
 
 ## 12. Glossary
 
-The terms of this document and the providers of its external dependencies.
-
 ### 12.1 Terms
 
 | Term | Meaning |
@@ -238,8 +224,6 @@ The terms of this document and the providers of its external dependencies.
 | <a id="runtime-base"></a>Runtime base | `mwaeckerlin/scratch`, the empty image with the users of the family that every delivered image of the family starts from |
 
 ### 12.2 Logical designations
-
-The external dependencies stand under their function in this document; the table names who provides them.
 
 | Logical designation | Description | Company in the UK | Company in Switzerland |
 | --- | --- | --- | --- |
